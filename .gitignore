@@ -1,0 +1,6 @@
+work/
+out/*.mp4
+*.tmp
+*.log
+.DS_Store
+Thumbs.db

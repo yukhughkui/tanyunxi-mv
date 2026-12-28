@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071214">
+<title>叹云兮 · 鞠婧祎</title>
+<style>
+  @font-face{font-family:Xing;src:local("华文行楷"),local("STXingkai")}
+  @font-face{font-family:Kai;src:local("华文楷体"),local("STKaiti"),local("楷体")}
+  :root{color-scheme:dark;--paper:#f3e7ce;--gold:#ebc187;--mute:#a0b5b2;--bar:60px}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:#071214;color:var(--paper);font:14px/1.4 system-ui,"Microsoft YaHei",sans-serif}
+  button,input{font:inherit;color:inherit;margin:0;cursor:pointer;touch-action:manipulation}
+  button{border:0;background:none;display:inline-flex;align-items:center;justify-content:center;
+    padding:0;height:40px;min-width:36px;-webkit-tap-highlight-color:transparent}
+  button:hover{color:var(--gold)}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:5px}
+  [hidden]{display:none!important}
+  svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;
+    stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  #player{height:100%;height:100dvh;width:100%;display:grid;place-items:center;
+    padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right))
+    max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+  .screen{position:relative;width:min(100%,calc((100vh - 144px)*16/9));
+    width:min(100%,calc((100dvh - 144px)*16/9));aspect-ratio:16/9;background:#08181b}
+  canvas,video{display:block;width:100%;height:100%;position:absolute;inset:0;
+    object-fit:contain;cursor:pointer;touch-action:manipulation}
+  .chrome{position:absolute;left:0;right:0;display:flex;align-items:center;height:var(--bar);
+    transition:opacity .22s;user-select:none;z-index:1}
+  #player.quiet .chrome{opacity:0;pointer-events:none}
+  #player.quiet,#player.quiet canvas,#player.quiet video{cursor:none}
+  header{top:calc(-1 * var(--bar));justify-content:space-between}
+  h1{font-size:22px;letter-spacing:.18em;line-height:1;margin:0;
+    font-family:Kai,"Kaiti SC",serif;font-weight:400}
+  .credit{display:flex;align-items:center;gap:18px}
+  .by{font-size:13px;letter-spacing:.12em;color:#b4bfba}
+  .modes{display:flex;gap:2px;padding:3px;border:1px solid #cfe1d82b;border-radius:22px}
+  .modes button{height:28px;min-width:64px;color:var(--mute);font-size:12px;letter-spacing:.04em;
+    padding:0 12px;border-radius:20px}
+  .modes [aria-pressed=true]{background:#30433f;color:var(--paper)}
+  footer{bottom:calc(-1 * var(--bar));gap:12px}
+  #play{background:var(--paper);border-radius:50%;width:36px;height:36px;color:#132524;flex:none}
+  #play:hover{background:var(--gold)}
+  #play svg{fill:currentColor;stroke:none;width:19px;height:19px}
+  time{font:13px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--paper)}
+  #end{color:var(--mute)}
+  .seek{position:relative;flex:1;min-width:40px}
+  input[type=range]{display:block;margin:0;appearance:none;-webkit-appearance:none;
+    width:100%;height:36px;min-width:0;--fill:0%;
+    background:linear-gradient(to right,var(--gold) var(--fill),#76888580 var(--fill)) center/100% 3px no-repeat}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:12px;
+    border:0;border-radius:50%;background:var(--paper)}
+  input[type=range]::-moz-range-thumb{width:12px;height:12px;border:none;border-radius:50%;background:var(--paper)}
+  .sound{display:flex;align-items:center;gap:4px}
+  #volume{width:72px}
+  #words span{display:block;font-size:12px;letter-spacing:.06em;line-height:1.55;padding:0 4px;
+    border:1.3px solid;border-radius:4px}
+  #words[aria-pressed=true] span{background:var(--paper);border-color:var(--paper);color:#172423}
+  #words:disabled{cursor:default;opacity:.6}
+  #fullscreen{margin-right:-6px}
+  #status{position:absolute;bottom:14%;left:50%;transform:translateX(-50%);
+    background:#081817e6;border-radius:6px;padding:8px 16px;text-align:center;pointer-events:none}
+  #player.full{position:fixed;inset:0;padding:0;background:#000;z-index:2}
+  #player.full .screen{width:100%;height:100%;background:black}
+  #player.full .chrome{padding-inline:max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-right))}
+  #player.full header{top:0;background:linear-gradient(#0009,transparent)}
+  #player.full footer{bottom:0;background:linear-gradient(transparent,#000c);
+    padding-bottom:env(safe-area-inset-bottom);height:calc(var(--bar) + env(safe-area-inset-bottom))}
+  @media(max-width:680px){
+    :root{--bar:54px}
+    .chrome{gap:6px}
+    .credit{gap:10px}
+    h1{font-size:19px}
+    .modes button{font-size:11px;min-width:46px;padding:0 9px}
+    time,.by{font-size:12px}
+    #volume{display:none}
+    #play{height:32px;width:32px;min-width:32px}
+    #player.full .chrome{padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))}
+  }
+  @media(max-width:380px){.chrome{gap:4px}button{min-width:31px}#end{display:none}}
+  @media(orientation:landscape) and (max-height:535px){
+    #player{padding:0}
+    .screen{width:100%;height:100%;background:#000}
+    .chrome{padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right))}
+    header{top:0;background:linear-gradient(#000a,transparent)}
+    footer{bottom:0;background:linear-gradient(transparent,#000c)}
+  }
+  @media(prefers-reduced-motion:reduce){.chrome{transition:none}}
+</style>
+</head>
+<body>
+<main id="player" aria-label="叹云兮播放器">
+  <div class="screen">
+    <audio id="audio" src="song.m4a" preload="metadata"></audio>
+    <canvas id="art" width="1280" height="720" aria-label="叹云兮 · 国风动画"></canvas>
+    <video id="video" preload="metadata" playsinline hidden></video>
+    <header class="chrome">
+      <div class="credit"><h1>叹云兮</h1><span class="by">鞠婧祎</span></div>
+      <div class="modes" id="modes" role="group" aria-label="播放方式" hidden>
+        <button id="live" aria-pressed="true" title="用代码实时绘制，可关闭歌词">实时绘制</button>
+        <button id="film" aria-pressed="false" title="播放已渲染的 MP4，含歌词">成片</button>
+      </div>
+    </header>
+    <div id="status" role="status" hidden></div>
+    <footer class="chrome">
+      <button id="play" title="播放 (空格)" aria-label="播放">
+        <svg viewBox="0 0 24 24"><path id="playIcon" d="M6 3L21 12L6 21Z"/></svg>
+      </button>
+      <time id="now">0:00</time>
+      <div class="seek">
+        <input id="progress" type="range" min="0" max="283.058639" step="0.01" value="0" aria-label="播放进度">
+      </div>
+      <time id="end">4:43</time>
+      <div class="sound">
+        <button id="mute" title="静音 (M)" aria-label="静音">
+          <svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/>
+            <path id="soundIcon" d="M15 8Q18.5 12 15 16M18 5Q24 12 18 19"/></svg>
+        </button>
+        <input type="range" id="volume" min="0" max="1" value="1" step="0.01" aria-label="音量">
+      </div>
+      <button id="words" aria-label="歌词" aria-pressed="true" title="隐藏歌词 (C)"><span>歌词</span></button>
+      <button id="fullscreen" title="全屏 (F)" aria-label="全屏">
+        <svg viewBox="0 0 24 24"><path id="sizeIcon" d="M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14"/></svg>
+      </button>
+    </footer>
+  </div>
+</main>
+<script>
+globalThis.makeCanvas = function(w,h) {
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  return canvas;
+};
+</script>
+<script src="timeline.js"></script>
+<script src="landscape.js"></script>
+<script src="nature.js"></script>
+<script src="figures.js"></script>
+<script src="architecture.js"></script>
+<script src="city.js"></script>
+<script src="letter.js"></script>
+<script src="film.js"></script>
+<script>
+(() => {
+  'use strict';
+  const el = id => document.getElementById(id);
+  const player=el('player'), art=el('art'), ctx=art.getContext('2d');
+  const audio=el('audio'), video=el('video'), words=el('words'), seek=el('progress');
+  const volume=el('volume'), play=el('play'), mute=el('mute'), full=el('fullscreen');
+  const clamp=(v,max)=>Math.max(0, Math.min(v,max));
+  const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+  const label=(button,name,key)=>{button.title=name+' ('+key+')';button.setAttribute('aria-label',name)};
+  let media=audio, lyrics=true, poster=true, timer=0, noticeTimer=0, raf=0, lastFrame=-1;
+  const available=!!window.Movie?.draw;
+  function duration(){
+    return Number.isFinite(media.duration) ? media.duration : window.Time?.duration || 283.058639;
+  }
+  function note(message,stay=false){
+    clearTimeout(noticeTimer);
+    el('status').textContent=message;
+    el('status').hidden=false;
+    if(!stay) noticeTimer=setTimeout(()=>el('status').hidden=true,2300);
+  }
+  function reveal(){
+    player.classList.remove('quiet');
+    clearTimeout(timer);
+    if(!media.paused) timer=setTimeout(()=>{
+      if(!media.paused && !player.querySelector('input:active,button:active,:focus-visible'))
+        player.classList.add('quiet');
+    },2100);
+  }
+  function sync(){
+    const t=media.currentTime, d=duration();
+    seek.max=d; seek.value=t;
+    seek.style.setProperty('--fill',100*t/d+'%');
+    seek.setAttribute('aria-valuetext',stamp(t)+' / '+stamp(d));
+    el('now').textContent=stamp(t);
+    el('end').textContent=stamp(d);
+  }
+  function paint(force=false){
+    if(media!==audio||!available)return;
+    const t=poster ? 7.5 : audio.currentTime;
+    const frame=Math.floor(t*30);
+    if(force||lastFrame!==frame) { lastFrame=frame; Movie.draw(ctx,t,lyrics); }
+  }
+  function animate(){
+    if(media!==audio||audio.paused||document.hidden)return;
+    if(Math.floor(audio.currentTime*30)!==lastFrame){paint(); sync();}
+    raf=requestAnimationFrame(animate);
+  }
+  function refresh(){
+    cancelAnimationFrame(raf);
+    const paused=media.paused;
+    el('playIcon').setAttribute('d',paused?'M6 3L21 12L6 21Z':'M5 4H10V20H5ZM14 4H19V20H14Z');
+    label(play,paused?'播放':'暂停','空格');
+    sync();paint();reveal();
+    if(!paused&&media===audio)raf=requestAnimationFrame(animate);
+  }
+  function sound(){
+    const silent=media.muted||media.volume===0;
+    volume.value=silent?0:media.volume;
+    volume.style.setProperty('--fill',100*volume.value+'%');
+    label(mute,silent?'取消静音':'静音','M');
+    el('soundIcon').setAttribute('d',silent?'M16 9L22 15M16 15L22 9':
+      'M15 8Q18.5 12 15 16'+(media.volume>.5?'M18 5Q24 12 18 19':''));
+  }
+  function start(){
+    const target=media;
+    if(target.ended)target.currentTime=0;
+    poster=false;
+    target.play().catch(error=>{
+      if(target!==media||error.name==='AbortError')return;
+      note(target.error?'无法读取本地媒体文件':'浏览器已暂停播放，请再次点击播放。');
+    });
+  }
+  function toggle(){if(media.paused)start();else media.pause();}
+  function jump(t){
+    poster=false;
+    media.currentTime=clamp(t,duration());
+    sync();paint(true);reveal();
+  }
+  function mode(next){
+    if(next===media)return;
+    const resume=!media.paused;
+    const t=media.currentTime, old=media;
+    old.pause();media=next;
+    media.muted=old.muted;media.volume=old.volume;
+    media.currentTime=clamp(t,duration());
+    const film=media===video;
+    art.hidden=film;video.hidden=!film;
+    el('live').setAttribute('aria-pressed',String(!film));
+    el('film').setAttribute('aria-pressed',String(film));
+    words.disabled=film;
+    words.setAttribute('aria-pressed',String(film||lyrics));
+    words.title=film?'成片已内嵌歌词':lyrics?'隐藏歌词 (C)':'显示歌词 (C)';
+    el('status').hidden=true;
+    refresh(); sound();
+    if(resume)start();
+  }
+  for(const target of [audio,video]){
+    const bind=(type,fn)=>target.addEventListener(type,()=>{if(media===target)fn()});
+    bind('play',refresh);bind('pause',refresh);bind('ended',refresh);
+    bind('timeupdate',sync);bind('durationchange',sync);
+    bind('seeked',()=>{sync();paint(true)});
+    bind('volumechange',sound);
+    let revealOnly=false;
+    target.addEventListener('pointerdown',e=>{
+      revealOnly=e.pointerType==='touch'&&player.classList.contains('quiet');
+    });
+    target.addEventListener('click',()=>{
+      if(revealOnly)reveal();
+      else toggle();
+      revealOnly=false;
+    });
+  }
+  function volumeTo(v){media.volume=clamp(v,1);media.muted=media.volume===0;sound();}
+  volume.oninput=()=>volumeTo(+volume.value);
+  mute.onclick=()=>{
+    if(media.volume===0)volumeTo(.65);
+    else media.muted=!media.muted;
+    sound();
+  };
+  seek.oninput=()=>jump(+seek.value);
+  play.onclick=toggle;
+  words.onclick=()=>{
+    lyrics=!lyrics;
+    words.setAttribute('aria-pressed',String(lyrics));
+    words.title=lyrics?'隐藏歌词 (C)':'显示歌词 (C)';
+    paint(true);
+  };
+  el('live').onclick=()=>mode(audio);
+  el('film').onclick=()=>mode(video);
+  video.onloadedmetadata=()=>{el('modes').hidden=false;if(!available||audio.error)mode(video)};
+  video.onerror=()=>{
+    el('modes').hidden=true;
+    if(media===video) {mode(audio);note('成片读取失败，已切换到实时绘制。');}
+  };
+  video.src='out/叹云兮.mp4';
+  audio.onerror=()=>{
+    if(video.readyState>=1)mode(video);
+    else note('无法读取 song.m4a，请检查它是否与网页位于同一目录。',true);
+  };
+  function setFull(on){
+    player.classList.toggle('full',on);
+    label(full,on?'退出全屏':'全屏','F');
+    el('sizeIcon').setAttribute('d',on?'M4 9H9V4M15 4V9H20M20 15H15V20M9 20V15H4':
+      'M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14');
+    reveal();
+  }
+  document.addEventListener('fullscreenchange',()=>setFull(!!document.fullscreenElement));
+  full.onclick=async()=>{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else if(player.classList.contains('full'))setFull(false);
+    else if(player.requestFullscreen) {
+      try {await player.requestFullscreen()} catch {setFull(true)}
+    } else if(media===video&&video.webkitEnterFullscreen)video.webkitEnterFullscreen();
+    else setFull(true);
+  };
+  document.addEventListener('keydown',event=>{
+    if(event.altKey||event.ctrlKey||event.metaKey)return;
+    const key=event.key.toLowerCase();
+    if(key===' '&&event.target.tagName==='BUTTON'&&event.target.matches(':focus-visible'))return;
+    if(event.target===volume&&(key==='arrowleft'||key==='arrowright'))return;
+    switch(key){
+      case ' ':case 'k':toggle();break;
+      case 'arrowleft':jump(media.currentTime-5);break;
+      case 'arrowright':jump(media.currentTime+5);break;
+      case 'arrowup':volumeTo(+volume.value+.05);break;
+      case 'arrowdown':volumeTo(+volume.value-.05);break;
+      case 'm':mute.click();break;
+      case 'c':words.click();break;
+      case 'f':full.click();break;
+      case 'escape':if(!document.fullscreenElement)setFull(false);break;
+      default:return;
+    }
+    event.preventDefault();reveal();
+  });
+  ['pointermove','pointerup','focusin','focusout'].forEach(type=>player.addEventListener(type,reveal));
+  document.addEventListener('visibilitychange',refresh);
+  if(!available)note('动画脚本未加载，请从完整的项目目录打开。',true);
+  if(audio.error)audio.onerror();
+  refresh();sound();
+  document.fonts?.ready.then(()=>paint(true));
+})();
+</script>
+</body>
+</html>
