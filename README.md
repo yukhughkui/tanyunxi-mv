@@ -4,7 +4,7 @@
 
 ## 成品
 
-- [成片 MP4](https://github.com/yukhughkui/tanyunxi-mv/releases/download/v1.0.0/叹云兮-1080p.mp4)：1920×1080、24 fps、H.264 + AAC，含原唱与逐句歌词。
+- [成片 MP4](https://github.com/yukhughkui/tanyunxi-mv/releases/download/v1.0.0/tanyunxi-mv-1080p.mp4)：1920×1080、24 fps、H.264 + AAC，含原唱与逐句歌词。
 - [封面](out/封面.jpg)：1920×1080。
 - [互动播放器](index.html)：浏览器直接打开，可切换“实时绘制”和“成片”。
 - [关键画面总览](out/关键帧总览.jpg)。
