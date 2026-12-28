@@ -2,6 +2,8 @@
 
 鞠婧祎演唱版《叹云兮》完整歌词动画。全长 **4 分 43 秒**，29 个连续镜头，所有画面均由 Canvas 2D 代码逐帧绘制。
 
+**在线互动播放器：** <https://yukhughkui.github.io/tanyunxi-mv/>
+
 ## 成品
 
 - [成片 MP4](https://github.com/yukhughkui/tanyunxi-mv/releases/download/v1.0.0/tanyunxi-mv-1080p.mp4)：1920×1080、24 fps、H.264 + AAC，含原唱与逐句歌词。
